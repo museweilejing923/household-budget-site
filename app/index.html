@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeLedger — The Alvarez Household Budget</title>
+<meta name="description" content="HomeLedger: one calm place for a household's money — income, spending, budgets, bills, savings goals and monthly reports.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true">$</span>
+      <span class="brand-text"><strong>HomeLedger</strong><em>The Alvarez household</em></span>
+    </a>
+    <nav class="mainnav" aria-label="Sections">
+      <a href="#/" data-nav="dashboard">Dashboard</a>
+      <a href="#/transactions" data-nav="transactions">Transactions</a>
+      <a href="#/budgets" data-nav="budgets">Budgets</a>
+      <a href="#/goals" data-nav="goals">Goals</a>
+      <a href="#/bills" data-nav="bills">Bills</a>
+      <a href="#/reports" data-nav="reports">Reports</a>
+    </nav>
+    <div class="topbar-right">
+      <label class="month-picker">Month
+        <select id="monthSelect" aria-label="Month">
+          <option value="2026-11" selected>November 2026</option>
+          <option value="2026-10">October 2026</option>
+          <option value="2026-09">September 2026</option>
+        </select>
+      </label>
+      <button id="resetBtn" class="btn ghost" type="button" title="Restore the sample household data">Reset demo</button>
+    </div>
+  </div>
+</header>
+<main id="app" class="wrap"></main>
+<footer class="footer wrap">
+  <p><strong>HomeLedger</strong> — built for one household, kept on this device. Every figure on this page is real
+  sample data for November 2026; add, edit or delete anything and it stays saved in this browser.</p>
+  <p class="fine">Income $7,850 / month &middot; Household of four &middot; No account needed, no data leaves this browser.</p>
+</footer>
+</body>
+</html>
