@@ -197,6 +197,20 @@ td .t-sub { display: block; font-size: 12.5px; color: var(--muted); }
 .callout .big { font-size: 30px; font-weight: 800; white-space: nowrap; }
 .callout .big small { display: block; font-size: 12.5px; font-weight: 600; color: #cfe3d4; }
 
+/* Plan page */
+.plan-row { display: grid; grid-template-columns: 220px 1fr 130px; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid #f0ebe0; }
+.plan-row:last-of-type { border-bottom: none; }
+.plan-label strong { display: block; font-size: 15px; }
+.plan-label span { font-size: 13px; color: var(--muted); }
+.plan-amt { text-align: right; }
+.plan-amt b { display: block; font-size: 19px; }
+.plan-amt span { font-size: 13px; color: var(--muted); }
+input[type="range"] { width: 100%; accent-color: var(--green); padding: 0; border: none; }
+.check-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0ebe0; font-size: 14.5px; cursor: pointer; }
+.check-row:last-of-type { border-bottom: none; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--green); }
+.check-row:has(input:checked) span { text-decoration: line-through; color: var(--muted); }
+
 .footer { color: var(--muted); font-size: 13.5px; padding: 26px 20px 34px; }
 .footer .fine { font-size: 12.5px; }
 .empty { color: var(--muted); padding: 18px 0; text-align: center; }

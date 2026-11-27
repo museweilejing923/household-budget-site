@@ -1,7 +1,7 @@
 // HomeLedger app shell — hash routing, state, and every control that changes it.
 // State lives in localStorage under one key; Reset restores the seed data.
 import { BUDGETS, TRANSACTIONS, BILLS, GOALS } from "./data.js";
-import { viewDashboard, viewTransactions, viewBudgets, viewGoals, viewBills, viewReports } from "./views.js";
+import { viewDashboard, viewTransactions, viewBudgets, viewGoals, viewBills, viewReports, viewPlan } from "./views.js";
 
 const KEY = "homeledger-v1";
 const app = document.getElementById("app");
@@ -35,6 +35,7 @@ const ROUTES = {
   "/": viewDashboard,
   "/transactions": (s) => viewTransactions(s, filter),
   "/budgets": viewBudgets,
+  "/plan": viewPlan,
   "/goals": viewGoals,
   "/bills": viewBills,
   "/reports": viewReports,
@@ -94,6 +95,30 @@ app.addEventListener("input", (event) => {
     route();
     const search = document.getElementById("txSearch");
     if (search) { search.focus(); search.setSelectionRange(pos, pos); }
+    return;
+  }
+  if (event.target.matches("[data-plan]")) {
+    // Live plan split: amounts, map and total follow the sliders as you drag.
+    const plan = {};
+    document.querySelectorAll("[data-plan]").forEach((s) => { plan[s.dataset.plan] = Number(s.value); });
+    try { localStorage.setItem("homeledger-plan", JSON.stringify(plan)); } catch { /* private mode */ }
+    const income = 7850;
+    let total = 0;
+    document.querySelectorAll("[data-plan]").forEach((s) => {
+      const pct = Number(s.value);
+      total += pct;
+      const amt = document.querySelector(`[data-amt="${s.dataset.plan}"]`);
+      const pctEl = document.querySelector(`[data-pct="${s.dataset.plan}"]`);
+      const mapEl = document.querySelector(`[data-map="${s.dataset.plan}"]`);
+      if (amt) amt.textContent = "$" + Math.round((income * pct) / 100).toLocaleString("en-US");
+      if (pctEl) pctEl.textContent = pct + "%";
+      if (mapEl) mapEl.textContent = "$" + Math.round((income * pct) / 100).toLocaleString("en-US");
+    });
+    const totalEl = document.getElementById("planTotal");
+    if (totalEl) {
+      totalEl.textContent = total === 100 ? "Adds to 100% — every dollar has a job" : `Adds to ${total}% — aim for 100%`;
+      totalEl.className = total === 100 ? "pill" : "pill amber";
+    }
   }
 });
 

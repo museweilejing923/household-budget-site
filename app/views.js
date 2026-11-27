@@ -81,6 +81,22 @@ export function viewDashboard(state) {
   const over = cats.filter((c) => c.spent > c.limit * 0.85);
   const goal = state.goals[0];
   const goalPct = Math.round((goal.saved / goal.target) * 100);
+  // Pace: 26 of 30 days gone. Project the month-end spend at the current daily rate.
+  const daysGone = 26, daysInMonth = 30;
+  const projected = Math.round(t.spent + (t.spent / daysGone) * (daysInMonth - daysGone));
+  const paceDiff = t.budgetTotal - projected;
+  const weeks = [
+    { label: "1–7 Nov", days: [1, 7] },
+    { label: "8–14 Nov", days: [8, 14] },
+    { label: "15–21 Nov", days: [15, 21] },
+    { label: "22–26 Nov", days: [22, 26] },
+  ].map((w) => ({
+    ...w,
+    spent: state.transactions
+      .filter((x) => { const d = Number(x.date.slice(8)); return d >= w.days[0] && d <= w.days[1]; })
+      .reduce((a, b) => a + b.amount, 0),
+  }));
+  const maxWeek = Math.max(...weeks.map((w) => w.spent));
   return `
   <section class="page-head">
     <h1>November is looking healthy, Maya &amp; Daniel</h1>
@@ -96,6 +112,25 @@ export function viewDashboard(state) {
       <div class="k-note">About <b>${fmt0(t.left / 4)} a week</b> to month end</div></div>
     <div class="card kpi"><div class="k-label">Saving rate</div><div class="k-value">${t.rate}%</div>
       <div class="k-note"><span class="pill">▲ 6 pts vs October</span></div></div>
+  </section>
+  <section class="grid two mt">
+    <div class="card">
+      <h2>Pace check — will November land inside the budget?</h2>
+      <p class="sub">26 of 30 days gone, spending at ${fmt0(t.spent / daysGone)} a day.</p>
+      <div class="goal-figure">${fmt0(projected)} <small>projected by 30 Nov</small></div>
+      <div class="bar" style="margin:10px 0 6px"><i style="width:${Math.min(100, Math.round((projected / t.budgetTotal) * 100))}%"></i></div>
+      <div class="bar-row"><b>${fmt0(projected)} projected</b><span>of ${fmt0(t.budgetTotal)} budgeted</span></div>
+      <p style="margin:10px 0 0">${paceDiff >= 0
+        ? `<span class="pill">On pace — ${fmt(paceDiff)} to spare</span> Keep the last four days to about ${fmt0(paceDiff / 4 + t.spent / daysGone)} a day and the month lands inside the line.`
+        : `<span class="pill red">Over pace by ${fmt(-paceDiff)}</span> The last four days need to stay near ${fmt0(Math.max(0, (t.budgetTotal - t.spent) / 4))} a day to pull it back.`}</p>
+    </div>
+    <div class="card">
+      <h2>Spending by week</h2>
+      <p class="sub">Week 3 was the dearest — the mortgage lands on the 15th.</p>
+      ${weeks.map((w) => `<div class="bar-row"><span>${w.label}</span><b>${fmt0(w.spent)}</b></div>
+      <div class="bar"><i style="width:${Math.max(4, Math.round((w.spent / maxWeek) * 100))}%"></i></div>`).join("")}
+      <p class="chart-note">Weeks are counted from the transactions on this site — add a purchase and they move.</p>
+    </div>
   </section>
   <section class="grid two mt">
     <div class="card">
@@ -142,6 +177,51 @@ export function viewDashboard(state) {
     <div class="insight"><span class="i-mark">✓</span><span>Transport is only at
     <b>${Math.round((cats.find((c) => c.id === "transport")?.spent || 0) / 340 * 100)}%</b> — the bus passes are paying off.</span></div>
   </section>` : ""}`;
+}
+
+export function viewPlan(state) {
+  const t = totals(state);
+  const income = t.income;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("homeledger-plan") || "{}"); } catch { saved = {}; }
+  const rows = [
+    { id: "needs", label: "Needs", hint: "Housing, groceries, utilities, transport", pct: saved.needs ?? 50, color: "#1d4d3b" },
+    { id: "wants", label: "Wants", hint: "Dining out, fun, kids' extras", pct: saved.wants ?? 30, color: "#c98a1b" },
+    { id: "save", label: "Savings", hint: "Holiday fund, emergency fund, goals", pct: saved.save ?? 20, color: "#2f5d8a" },
+  ];
+  return `
+  <section class="page-head"><h1>Plan December</h1>
+    <p>December's money, decided before it arrives. Drag the sliders to split the
+    <b>${fmt0(income)}</b> of monthly income — the amounts move as you drag, and the plan
+    below shows where each dollar is meant to go.</p></section>
+  <section class="card">
+    <h2>Split the income</h2>
+    <p class="sub">The old 50 / 30 / 20 rule is the starting point — this household usually saves more than 20%.</p>
+    ${rows.map((r) => `<div class="plan-row">
+      <div class="plan-label"><strong>${r.label}</strong><span>${r.hint}</span></div>
+      <input type="range" min="0" max="80" step="5" value="${r.pct}" data-plan="${r.id}" aria-label="${r.label} percent">
+      <div class="plan-amt"><b data-amt="${r.id}">${fmt0((income * r.pct) / 100)}</b><span data-pct="${r.id}">${r.pct}%</span></div>
+    </div>`).join("")}
+    <p style="margin:14px 0 0"><span class="pill" id="planTotal">Adds to 100%</span>
+    <span class="chart-note">Sliders save in this browser — come back in December and the plan is still here.</span></p>
+  </section>
+  <section class="grid two mt">
+    <div class="card"><h2>December money map</h2>
+      <p class="sub">Every dollar of the ${fmt0(income)} has a job before the month starts.</p>
+      <table><thead><tr><th>Bucket</th><th class="num">Planned</th></tr></thead><tbody>
+      <tr><td><span class="dot" style="background:#1d4d3b"></span>Needs — mortgage, food, bills, bus</td><td class="num" data-map="needs">${fmt0(income * 0.5)}</td></tr>
+      <tr><td><span class="dot" style="background:#c98a1b"></span>Wants — eating out, films, treats</td><td class="num" data-map="wants">${fmt0(income * 0.3)}</td></tr>
+      <tr><td><span class="dot" style="background:#2f5d8a"></span>Savings — holiday fund first</td><td class="num" data-map="save">${fmt0(income * 0.2)}</td></tr>
+      <tr><td><strong>Total planned</strong></td><td class="num"><strong>${fmt0(income)}</strong></td></tr>
+      </tbody></table>
+    </div>
+    <div class="card"><h2>Payday checklist — 1 December</h2>
+      <p class="sub">Tick each one off on payday morning; the list is the whole routine.</p>
+      ${["Move the bill money into its own pot", "Top up the holiday fund by $150", "Check the car insurance renews on the 28th", "Set the grocery budget for the Christmas shop"].map((c, i) => `
+      <label class="check-row"><input type="checkbox" data-check="${i}"> <span>${c}</span></label>`).join("")}
+      <p class="chart-note">A plan you can tick off beats a plan you can only admire.</p>
+    </div>
+  </section>`;
 }
 
 export function viewTransactions(state, filter) {
